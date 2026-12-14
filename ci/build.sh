@@ -6,10 +6,10 @@ work=$(mktemp -d)
 source_sha=a6a16c2570b259f917ddc3bbfadef7c64ee7e22c
 clang_sha=62dc563017359bca29c4a08f5f27d8ecae763462
 droidspaces_sha=cdadb9eb5d0f86aacffff60776333e6f6b73a30a
-ksu_sha=0c0fdb960178fa12d80d6cbcfdcb6ad8be6a865d
+sukisu_sha=1439545f12bffe0263690ba862139b70ee5f20cf
 ak3_sha=41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
 ntsync_sha=38fec10eb60d687e30c8c6b5420d86e8149f7557
-release=6.6.118-android15-8-ga6a16c2570b25-ds720-ksu32680-ntsync-ext-4k
+release=6.6.118-android15-8-ga6a16c2570b25-ds720-sukisu-ntsync-ext-4k
 dist="$project/dist"
 cd "$work"
 mkdir -p common clang out ak3 "$dist"
@@ -49,10 +49,14 @@ export PATH="$work/clang/clang-r510928/bin:$PATH"
 clang --version | tee clang-version.txt
 grep -Fq 'Android (11368308,' clang-version.txt
 
-git clone --branch v3.3.1 --single-branch https://github.com/tiann/KernelSU.git common/KernelSU
-test "$(git -C common/KernelSU rev-parse HEAD)" = "$ksu_sha"
-test "$(git -C common/KernelSU rev-list --count HEAD)" = 2680
-ln -s ../KernelSU/kernel common/drivers/kernelsu
+# SukiSU-Nova (KernelSU fork). Pinned commit keeps the build reproducible;
+# bump it deliberately when you want a newer SukiSU kernel driver.
+git clone --filter=blob:none --no-checkout https://github.com/SukiSU-Nova/SukiSU-Nova.git common/SukiSU
+git -C common/SukiSU fetch --depth 1 origin "$sukisu_sha"
+git -C common/SukiSU checkout --detach -q "$sukisu_sha"
+test "$(git -C common/SukiSU rev-parse HEAD)" = "$sukisu_sha"
+test -f common/SukiSU/kernel/Kbuild && test -f common/SukiSU/kernel/Kconfig
+ln -s ../SukiSU/kernel common/drivers/kernelsu
 printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> common/drivers/Makefile
 sed -i '/^endmenu/i source "drivers/kernelsu/Kconfig"' common/drivers/Kconfig
 
@@ -74,6 +78,8 @@ required=(
 for option in "${required[@]}"; do
   common/scripts/config --file out/.config -e "$option"
 done
+# SukiSU: manual su mode on, KPM off (KPM needs KALLSYMS_ALL and adds risk)
+common/scripts/config --file out/.config -e KSU_MANUAL_SU -d KPM
 # Keep the official system_dlkm modules trusted by the replacement kernel.
 common/scripts/config --file out/.config --set-str LOCALVERSION "${release#6.6.118}" \
   -d LOCALVERSION_AUTO --set-str SYSTEM_TRUSTED_KEYS piano-stock-module-signing.pem
@@ -97,7 +103,7 @@ grep -qx '# CONFIG_CFS_BANDWIDTH is not set' out/.config
 grep -qx '# CONFIG_CGROUP_PIDS is not set' out/.config
 grep -qx 'CONFIG_SYSTEM_TRUSTED_KEYS="piano-stock-module-signing.pem"' out/.config
 "${make_kernel[@]}" -j"$(nproc)" Image modules | tee build.log
-grep -Fq -- '-- KernelSU version: 32680' build.log
+grep -iE -- '-- (KernelSU|SukiSU) version: [0-9]+' build.log | tee sukisu-version.txt
 test "$(cat out/include/config/kernel.release)" = "$release"
 test -s out/Module.symvers
 awk '
@@ -123,7 +129,7 @@ assert f'Linux version {sys.argv[1]} '.encode() in image, 'Wrong kernel release'
 assert len(image) < 96 * 1024 * 1024 - 8192, 'Image exceeds piano boot partition'
 PY
 
-zip_name="piano-OS4.0.6.0-Droidspaces7.2.0-KernelSU32680-NTSYNC-EXT-AK3.zip"
+zip_name="piano-OS4.0.6.0-Droidspaces7.2.0-SukiSU-NTSYNC-EXT-AK3.zip"
 (cd ak3 && zip -qr "$dist/$zip_name" Image anykernel.sh META-INF tools LICENSE && zip -T "$dist/$zip_name")
 cp out/Module.symvers "$dist/"
 cp out/.config "$dist/kernel.config"

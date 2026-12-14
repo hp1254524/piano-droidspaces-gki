@@ -1,5 +1,5 @@
 properties() { '
-kernel.string=piano GKI 6.6.118 | Droidspaces 7.2.0 | KernelSU 32680 | NTSYNC | Gunyah
+kernel.string=piano GKI 6.6.118 | Droidspaces 7.2.0 | SukiSU | NTSYNC | Gunyah
 do.devicecheck=1
 do.modules=0
 do.systemless=0
