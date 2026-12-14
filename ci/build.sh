@@ -6,7 +6,7 @@ work=$(mktemp -d)
 source_sha=a6a16c2570b259f917ddc3bbfadef7c64ee7e22c
 clang_sha=62dc563017359bca29c4a08f5f27d8ecae763462
 droidspaces_sha=cdadb9eb5d0f86aacffff60776333e6f6b73a30a
-sukisu_sha=1439545f12bffe0263690ba862139b70ee5f20cf
+sukisu_sha=4af427006d570ab563d886fbe842a8ddeb1e890d
 ak3_sha=41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
 ntsync_sha=38fec10eb60d687e30c8c6b5420d86e8149f7557
 release=6.6.118-android15-8-ga6a16c2570b25-ds720-sukisu-ntsync-ext-4k
@@ -51,7 +51,7 @@ grep -Fq 'Android (11368308,' clang-version.txt
 
 # SukiSU-Nova (KernelSU fork). Pinned commit keeps the build reproducible;
 # bump it deliberately when you want a newer SukiSU kernel driver.
-git clone --filter=blob:none --no-checkout https://github.com/SukiSU-Nova/SukiSU-Nova.git common/SukiSU
+git clone --filter=blob:none --no-checkout https://github.com/hp1254524/SukiSU-src-35192.git common/SukiSU
 git -C common/SukiSU fetch --depth 1 origin "$sukisu_sha"
 git -C common/SukiSU checkout --detach -q "$sukisu_sha"
 test "$(git -C common/SukiSU rev-parse HEAD)" = "$sukisu_sha"
